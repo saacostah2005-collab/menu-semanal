@@ -17,6 +17,8 @@
   const instalada = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const esCelular = esIOS || /android|mobile/i.test(navigator.userAgent);
+  // Navegador dentro de WhatsApp, Facebook, Instagram, etc.: ahí no se puede instalar
+  const enOtraApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|; wv\)|TikTok|Messenger/i.test(navigator.userAgent);
   let aviso = null;   // evento beforeinstallprompt guardado
   let barra = null;
 
@@ -64,14 +66,17 @@
   function mostrar(forzar){
     if(instalada() || barra) return;
     if(!forzar && (pospuesta() || !esCelular)) return;
-    if(!aviso && !esIOS && !forzar) return;     // en Android esperamos a que el celular lo permita
+    if(!aviso && !esIOS && !esCelular && !forzar) return;
     estilos();
     barra = document.createElement('div');
     barra.className = 'wm-inst';
     barra.setAttribute('role', 'dialog');
     barra.setAttribute('aria-label', 'Instalar WeekMenuIA');
     let texto, botones;
-    if(aviso){
+    if(enOtraApp){
+      texto = '<b>Ábrela en tu navegador</b><span>Para instalarla, toca los tres puntos ⋮ de arriba y elige «Abrir en Chrome»' + (esIOS ? ' (o en Safari)' : '') + '.</span>';
+      botones = '<button class="no" type="button">Entendido</button>';
+    }else if(aviso){
       texto = '<b>Instala WeekMenuIA</b><span>Entra con un toque desde el ícono de tu celular.</span>';
       botones = '<button class="si" type="button">Instalar</button><button class="no" type="button">Ahora no</button>';
     }else if(esIOS){
@@ -117,9 +122,10 @@
     if(el){ e.preventDefault(); instalar(); }
   });
 
-  if(esIOS && !instalada()){
+  if(esCelular && !instalada()){
     document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-instalar]').forEach(el => { el.hidden = false; }));
-    window.addEventListener('load', () => setTimeout(() => mostrar(false), 2500));
+    // iPhone: explica enseguida. Android: espera el aviso del celular y, si no llega, explica cómo hacerlo a mano.
+    window.addEventListener('load', () => setTimeout(() => mostrar(false), esIOS ? 2500 : 5000));
   }
 
   window.WMInstalar = { instalar, instalada, mostrar };

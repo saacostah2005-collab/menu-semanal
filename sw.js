@@ -4,7 +4,7 @@
    Siempre intenta traer la versión nueva de internet; si no hay
    conexión, usa la última copia guardada. No toca Supabase.
    ============================================================ */
-const CACHE = 'weekmenuia-v1';
+const CACHE = 'weekmenuia-v2';
 const BASICO = [
   './', 'index.html', 'lista-compras.html', 'historial.html', 'entrar.html',
   'wm.js', 'recetario.js', 'instalar.js', 'manifest.webmanifest',
