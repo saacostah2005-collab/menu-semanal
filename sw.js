@@ -4,10 +4,10 @@
    Siempre intenta traer la versión nueva de internet; si no hay
    conexión, usa la última copia guardada. No toca Supabase.
    ============================================================ */
-const CACHE = 'weekmenuia-v2';
+const CACHE = 'weekmenuia-v3';
 const BASICO = [
   './', 'index.html', 'lista-compras.html', 'historial.html', 'entrar.html',
-  'wm.js', 'recetario.js', 'instalar.js', 'manifest.webmanifest',
+  'wm.js', 'recetario.js', 'instalar.js', 'aviso.js', 'manifest.webmanifest',
   'banner.jpg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png'
 ];
 
@@ -44,5 +44,35 @@ self.addEventListener('fetch', e => {
         .then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined))
         .then(r => r || Response.error())
     )
+  );
+});
+
+/* ---------- Aviso de las 16:00 (notificación) ---------- */
+self.addEventListener('push', e => {
+  let d = {};
+  try{ d = e.data ? e.data.json() : {}; }catch(err){ d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'WeekMenuIA', {
+    body: d.body || '',
+    icon: 'icons/icon-192.png',
+    tag: 'manana',
+    renotify: true,
+    lang: 'es-PE',
+    data: { url: d.url || './' }
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const destino = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ventanas => {
+      for(const v of ventanas){
+        if(v.url.startsWith(self.registration.scope) && 'focus' in v){
+          if('navigate' in v) v.navigate(destino).catch(() => {});
+          return v.focus();
+        }
+      }
+      return self.clients.openWindow(destino);
+    })
   );
 });
